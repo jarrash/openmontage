@@ -136,6 +136,8 @@ All tools inherit from `BaseTool` (ABC) and declare:
 
 `ToolRegistry` is a singleton that auto-discovers all `BaseTool` subclasses via `pkgutil.walk_packages()`. No manual registration.
 
+If a module needs a third-party package that isn't installed, only its tools are affected: they are registered as `unavailable` with the install command, and preflight lists them under `runtime_warnings`. Missing project or standard-library modules, and every other import error, still raise.
+
 Key queries:
 - `get_by_capability("tts")` — all TTS tools
 - `get_by_provider("elevenlabs")` — all ElevenLabs tools

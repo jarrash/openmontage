@@ -7,12 +7,20 @@ and lets the orchestrator/agents query capabilities by tier, status, etc.
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import inspect
 import pkgutil
 from collections.abc import Iterable
+from pathlib import Path
 from types import ModuleType
 from typing import Any, Optional
 
+from lib.unavailable_tool import (
+    ToolSourceIndex,
+    UnavailableTool,
+    missing_package_hint,
+    missing_third_party_module,
+)
 from tools.base_tool import BaseTool, ToolStatus, ToolTier, ToolStability
 
 
@@ -59,6 +67,8 @@ class ToolRegistry:
     def __init__(self) -> None:
         self._tools: dict[str, BaseTool] = {}
         self._discovered_packages: set[str] = set()
+        # Module we couldn't import -> third-party module it was missing.
+        self._unloadable_modules: dict[str, str] = {}
 
     def register(self, tool: BaseTool) -> None:
         """Register a tool instance."""
@@ -70,6 +80,7 @@ class ToolRegistry:
         """Clear registered tools and discovery state."""
         self._tools.clear()
         self._discovered_packages.clear()
+        self._unloadable_modules.clear()
 
     def register_module(self, module: ModuleType) -> list[str]:
         """Register all concrete BaseTool subclasses defined in a module."""
@@ -117,7 +128,12 @@ class ToolRegistry:
                     os.environ[key] = value
 
     def discover(self, package_name: str = "tools") -> list[str]:
-        """Import a package tree and register any concrete tools it defines."""
+        """Import a package tree and register any concrete tools it defines.
+
+        A module that needs an uninstalled third-party package doesn't stop
+        discovery: its tools are registered as unavailable stand-ins. Any other
+        import failure is a bug in this project and propagates.
+        """
         self._load_dotenv()
         package = importlib.import_module(package_name)
         discovered: list[str] = []
@@ -128,11 +144,60 @@ class ToolRegistry:
         for module_info in pkgutil.walk_packages(package_paths, f"{package.__name__}."):
             if module_info.name.endswith(".base_tool") or module_info.name.endswith(".tool_registry"):
                 continue
-            module = importlib.import_module(module_info.name)
+            self._unloadable_modules.pop(module_info.name, None)
+            try:
+                module = importlib.import_module(module_info.name)
+            except ModuleNotFoundError as exc:
+                missing = missing_third_party_module(exc, package_name)
+                if missing is None:
+                    raise
+                self._unloadable_modules[module_info.name] = missing
+                continue
             discovered.extend(self.register_module(module))
 
+        discovered.extend(self._register_unavailable(package_name, package_paths))
         self._discovered_packages.add(package_name)
         return discovered
+
+    def _register_unavailable(
+        self, package_name: str, package_paths: Iterable[str]
+    ) -> list[str]:
+        """Register stand-ins for the tools in modules that couldn't be imported."""
+        unloadable = {
+            module: missing
+            for module, missing in self._unloadable_modules.items()
+            if module.startswith(f"{package_name}.")
+        }
+        if not unloadable:
+            return []
+        index = ToolSourceIndex(package_paths)
+        registered: list[str] = []
+        for module, missing in unloadable.items():
+            spec = importlib.util.find_spec(module)
+            source = Path(spec.origin)
+            for contract in index.contracts(source):
+                tool = UnavailableTool(contract, missing, source, module)
+                self.register(tool)
+                registered.append(tool.name)
+        return registered
+
+    def missing_packages(self) -> dict[str, list[str]]:
+        """Map each missing third-party package to what it makes unavailable.
+
+        Lists tool names, or module names when no tool depends on the package.
+        """
+        modules: dict[str, list[str]] = {}
+        for module, missing in self._unloadable_modules.items():
+            modules.setdefault(missing.partition(".")[0], []).append(module)
+        tools: dict[str, list[str]] = {}
+        for tool in self._tools.values():
+            missing = getattr(tool, "missing_module", None)
+            if missing:
+                tools.setdefault(missing.partition(".")[0], []).append(tool.name)
+        return {
+            package: sorted(tools.get(package) or names)
+            for package, names in sorted(modules.items())
+        }
 
     def ensure_discovered(self, package_name: str = "tools") -> None:
         """Load tool modules once before reporting capabilities."""
@@ -394,6 +459,10 @@ class ToolRegistry:
         # they're the signal the runtime-selection contract depends on.
         comp_runtimes: dict[str, bool] = {}
         runtime_warnings: list[str] = []
+        for package, affected in self.missing_packages().items():
+            runtime_warnings.append(
+                f"{', '.join(affected)}: {missing_package_hint(package)}"
+            )
         vc = self._tools.get("video_compose")
         if vc is not None:
             info = vc.get_info()
