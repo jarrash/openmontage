@@ -280,7 +280,7 @@ The summary returns four fields the agent should translate into plain language:
 - `composition_runtimes` — booleans for `ffmpeg`, `remotion`, `hyperframes`. This is the source of truth for the "Present Both Composition Runtimes (HARD RULE)" check.
 - `capabilities[]` — one entry per capability family with `configured / total` counts and provider lists. Ready-made for the "N of M configured" menu.
 - `setup_offers[]` — unavailable tools whose install is a 1-minute env-var fix. Lead with these when offering upgrades.
-- `runtime_warnings[]` — specific signals like "hyperframes: npm package not resolvable". Surface these to the user verbatim — they're the kind of silent-failure bugs that break the governance contract.
+- `runtime_warnings[]` — specific signals like "hyperframes: npm package not resolvable" or a missing Python package and the tools it disables. Surface these to the user verbatim — they're the kind of silent-failure bugs that break the governance contract.
 
 Then, for deeper inspection (only when the summary isn't enough):
 
