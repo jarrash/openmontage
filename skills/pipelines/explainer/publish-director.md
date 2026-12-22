@@ -109,9 +109,7 @@ exports/
       concept.json          # Thumbnail concept (or the copied thumbnail image)
 ```
 
-`export_bundle` is a local, offline packager — it does not upload. A networked
-publisher (e.g. a YouTube uploader) would be a separate `publish`-capability
-provider.
+`export_bundle` is a local, offline packager — it does not upload.
 
 ### Step 6: Build Publish Log
 
@@ -164,6 +162,11 @@ Validate the publish_log against the schema and persist via checkpoint.
 - **Wrong platform format**: YouTube descriptions differ from TikTok captions. Tailor to the target platform.
 
 ---
+
+## Uploading to YouTube (Optional)
+
+If the user wants the video on YouTube, follow `skills/meta/youtube-publish.md`. Upload with
+`youtube_publish` only after the user approves the exact metadata and visibility at this gate.
 
 ## Gate Reminder (Binding)
 

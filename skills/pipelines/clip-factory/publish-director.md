@@ -61,6 +61,11 @@ Store in `publish_log.metadata`:
 
 ---
 
+## Uploading to YouTube (Optional)
+
+If the user wants the video on YouTube, follow `skills/meta/youtube-publish.md`. Upload with
+`youtube_publish` only after the user approves the exact metadata and visibility at this gate.
+
 ## Gate Reminder (Binding)
 
 This stage gates on human approval (`human_approval_default: true`). After review passes:
