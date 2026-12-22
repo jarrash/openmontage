@@ -1310,6 +1310,25 @@ Gen-3 Alpha Turbo and Gen-4 Aleph were removed from the Runway API on
 
 ---
 
+### YouTube — Upload to Your Channel
+
+**Tool:** `youtube_publish` | **Env Vars:** `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | **Cost:** Free
+
+Uploads an approved render with its title, description, chapters, tags, and thumbnail. Videos are private unless you choose otherwise.
+
+#### Setup
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create or pick a project and enable **YouTube Data API v3**.
+2. Configure the OAuth consent screen. If its publishing status is *Testing*, add your Google account as a test user.
+3. Create an OAuth client of type **Desktop app**.
+4. On a computer with a browser, run `python scripts/youtube_auth.py`, enter the client ID and secret, and sign in. The sign-in is saved to `.env` and can only upload videos and thumbnails.
+
+While the app's status is *Testing*, Google expires the sign-in after 7 days; run the script again, or move the app to *In production*. API keys and service accounts don't work for uploads to a channel.
+
+**Limits:** Google allows 100 uploads per day per project by default. Caption tracks, playlists, and scheduled publishing are not supported.
+
+---
+
 ## Local Providers (Free, No API Key)
 
 These providers run entirely on your machine. No network, no API key, no cost. Some require a GPU.
@@ -1646,6 +1665,7 @@ These tools require only FFmpeg or Python packages — no GPU, no API key.
 | **HeyGen** | `HEYGEN_API_KEY` | `heygen_video` | Pay-as-you-go |
 | **Suno** | `SUNO_API_KEY` | `suno_music` | Pay-as-you-go |
 | **Tencent Hunyuan** | `TENCENT_TOKENHUB_API_KEY` | `hunyuan_cloud_video` | Pay-as-you-go (~$0.25–0.83/gen) |
+| **YouTube** | `YOUTUBE_CLIENT_ID` + `YOUTUBE_CLIENT_SECRET` + `YOUTUBE_REFRESH_TOKEN` | `youtube_publish` | Free |
 | **Local GPU** | `VIDEO_GEN_LOCAL_ENABLED` | `wan_video`, `hunyuan_video`, `cogvideo_video`, `ltx_video_local` | Free (GPU required) |
 | **Local Diffusion** | — (install only) | `local_diffusion` | Free (GPU required) |
 | **Modal** | `MODAL_LTX2_ENDPOINT_URL` | `ltx_video_modal` | Self-hosted cloud |
