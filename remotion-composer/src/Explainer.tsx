@@ -749,7 +749,7 @@ const SceneRenderer: React.FC<{ cut: Cut; theme: ThemeConfig; captionSafeBottom?
         )}
         <ProgressBar
           progress={cut.progress} label={cut.progressLabel}
-          color={cut.progressColor || accent}
+          color={cut.progressColor || accent} textColor={textColor}
           animationStyle={(cut.progressAnimation as any) || "fill"}
           segments={cut.progressSegments} backgroundColor={cut.backgroundColor || theme.surfaceColor}
         />

@@ -5,6 +5,8 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { AnimatedTitle } from "./AnimatedTitle";
+import { RTL_CHAR } from "./CaptionOverlay";
 
 type HeroTitleProps = {
   title: string;
@@ -37,9 +39,6 @@ export const HeroTitle: React.FC<HeroTitleProps> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // Staggered letter-by-letter spring
-  const titleChars = title.split("");
-
   return (
     <AbsoluteFill
       style={{
@@ -49,52 +48,29 @@ export const HeroTitle: React.FC<HeroTitleProps> = ({
       }}
     >
       <div style={{ textAlign: "center", maxWidth: "85%" }}>
-        {/* Main title with per-character spring */}
-        <div
+        <AnimatedTitle
+          text={title}
+          stagger={1.2}
+          rise={30}
+          springConfig={{ damping: 12, stiffness: 150 }}
+          // Accent the opening words: those starting within the first 8 letters.
+          colorAt={(_, word) => (word < 8 ? accentColor : textColor)}
           style={{
             fontSize: 72,
             fontWeight: 800,
             fontFamily: "Space Grotesk, Inter, system-ui, sans-serif",
             lineHeight: 1.2,
-            display: "flex",
-            justifyContent: "center",
-            flexWrap: "wrap",
-            gap: 0,
           }}
-        >
-          {titleChars.map((char, i) => {
-            const delay = i * 1.2;
-            const charSpring = spring({
-              frame: frame - delay,
-              fps,
-              config: { damping: 12, stiffness: 150 },
-            });
-
-            return (
-              <span
-                key={i}
-                style={{
-                  display: "inline-block",
-                  opacity: charSpring,
-                  transform: `translateY(${interpolate(charSpring, [0, 1], [30, 0])}px)`,
-                  color: i < 8 ? accentColor : textColor, // Accent first word
-                  whiteSpace: char === " " ? "pre" : undefined,
-                  minWidth: char === " " ? "0.3em" : undefined,
-                }}
-              >
-                {char}
-              </span>
-            );
-          })}
-        </div>
+        />
 
         {/* Subtitle */}
         {subtitle && (
           <div
+            dir="auto"
             style={{
               marginTop: 20,
               opacity: spring({
-                frame: frame - titleChars.length * 1.2 - 5,
+                frame: frame - title.length * 1.2 - 5,
                 fps,
                 config: { damping: 20 },
               }),
@@ -102,7 +78,8 @@ export const HeroTitle: React.FC<HeroTitleProps> = ({
               fontWeight: 400,
               color: subtitleColor,
               fontFamily: "Space Grotesk, Inter, system-ui, sans-serif",
-              letterSpacing: "0.1em",
+              // Letter spacing pulls joined Arabic letters apart.
+              letterSpacing: RTL_CHAR.test(subtitle) ? "normal" : "0.1em",
               textTransform: "uppercase",
             }}
           >

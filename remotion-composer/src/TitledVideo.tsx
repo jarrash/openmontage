@@ -9,6 +9,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { getVideoMetadata } from "@remotion/media-utils";
+import { AnimatedTitle } from "./components/AnimatedTitle";
 import { loadPlayfair } from "./lib/localFonts";
 import { resolveAsset } from "./lib/resolveAsset";
 
@@ -47,8 +48,6 @@ const EditorialTagline: React.FC<{
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
-  const chars = text.split("");
-
   // Hold the title until the last 8 frames, then ease out.
   const fadeOut = interpolate(
     frame,
@@ -72,7 +71,7 @@ const EditorialTagline: React.FC<{
   // We let it grow up to 70% of a max line width so it visually underscores
   // the phrase no matter how many characters the tagline has.
   const estimatedTextWidth = Math.min(
-    chars.length * fontSize * 0.48,
+    text.length * fontSize * 0.48,
     1600
   );
 
@@ -105,8 +104,11 @@ const EditorialTagline: React.FC<{
           opacity: fadeOut,
         }}
       >
-        {/* Tagline text */}
-        <div
+        <AnimatedTitle
+          text={text}
+          stagger={1.6}
+          rise={38}
+          springConfig={{ damping: 14, stiffness: 140 }}
           style={{
             fontFamily,
             fontWeight: 900,
@@ -114,7 +116,6 @@ const EditorialTagline: React.FC<{
             lineHeight: 1.02,
             letterSpacing: "-0.015em",
             color: "#FFF8EC",
-            textAlign: "center",
             // Warm editorial glow — double drop-shadow gives a print-ink feel.
             textShadow: `
               0 2px 0 rgba(0,0,0,0.45),
@@ -122,36 +123,9 @@ const EditorialTagline: React.FC<{
               0 0 ${24 + glowPulse * 24}px ${accentColor}80,
               0 0 ${60 + glowPulse * 40}px ${accentColor}40
             `,
-            display: "flex",
-            justifyContent: "center",
-            flexWrap: "nowrap",
             whiteSpace: "nowrap",
           }}
-        >
-          {chars.map((char, i) => {
-            const delay = i * 1.6;
-            const charSpring = spring({
-              frame: frame - delay,
-              fps,
-              config: { damping: 14, stiffness: 140 },
-            });
-            const dy = interpolate(charSpring, [0, 1], [38, 0]);
-            return (
-              <span
-                key={i}
-                style={{
-                  display: "inline-block",
-                  opacity: charSpring,
-                  transform: `translateY(${dy}px)`,
-                  whiteSpace: char === " " ? "pre" : undefined,
-                  minWidth: char === " " ? "0.28em" : undefined,
-                }}
-              >
-                {char}
-              </span>
-            );
-          })}
-        </div>
+        />
 
         {/* Animated underline — draws in from the center outward */}
         <div
