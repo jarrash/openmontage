@@ -8,6 +8,7 @@ import {
   staticFile,
   Easing,
 } from "remotion";
+import { AnimatedTitle } from "./AnimatedTitle";
 
 export type ProductRevealProps = {
   productImage: string;
@@ -52,7 +53,6 @@ export const ProductReveal: React.FC<ProductRevealProps> = ({
 
   // === PHASE 2: Product name springs in letter by letter (1s delay) ===
   const nameDelay = fps * 1.2;
-  const nameChars = productName.split("");
 
   // === PHASE 3: Price reveals (3s delay) ===
   const priceDelay = fps * 3.2;
@@ -197,48 +197,23 @@ export const ProductReveal: React.FC<ProductRevealProps> = ({
         }}
       >
         {/* Product name — letter by letter spring */}
-        <div
+        <AnimatedTitle
+          text={productName}
+          delay={nameDelay}
+          stagger={1}
+          rise={20}
+          springConfig={{ damping: 14, stiffness: 160 }}
+          // "Air" = first 3 letters get accent color
+          colorAt={(letter) => (letter < 3 ? accentColor : "#FFFFFF")}
           style={{
-            display: "flex",
-            justifyContent: "center",
-            flexWrap: "wrap",
-            gap: 0,
+            fontFamily:
+              "'SF Pro Display', 'Helvetica Neue', 'Inter', system-ui, sans-serif",
+            fontSize: 52,
+            fontWeight: 600,
+            letterSpacing: "0.02em",
             marginBottom: 20,
           }}
-        >
-          {nameChars.map((char, i) => {
-            const charDelay = nameDelay + i * 1.0;
-            const charSpring = spring({
-              frame: frame - charDelay,
-              fps,
-              config: { damping: 14, stiffness: 160 },
-            });
-
-            // "Air" = first 3 chars get accent color
-            const isAccent = i < 3;
-
-            return (
-              <span
-                key={i}
-                style={{
-                  display: "inline-block",
-                  fontFamily:
-                    "'SF Pro Display', 'Helvetica Neue', 'Inter', system-ui, sans-serif",
-                  fontSize: 52,
-                  fontWeight: 600,
-                  letterSpacing: "0.02em",
-                  color: isAccent ? accentColor : "#FFFFFF",
-                  opacity: charSpring,
-                  transform: `translateY(${interpolate(charSpring, [0, 1], [20, 0])}px)`,
-                  whiteSpace: char === " " ? "pre" : undefined,
-                  minWidth: char === " " ? "0.3em" : undefined,
-                }}
-              >
-                {char}
-              </span>
-            );
-          })}
-        </div>
+        />
 
         {/* Price — block element, clearly on its own line */}
         <div

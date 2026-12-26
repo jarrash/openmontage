@@ -46,10 +46,10 @@ type CaptionOverlayProps = {
 };
 export type CaptionProps = Partial<CaptionOverlayProps>; // for compositions to forward
 
-const RTL_CHAR = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+export const RTL_CHAR = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
 const LTR_CHAR = /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF]/;
 
-function detectDirection(words: WordCaption[]): "ltr" | "rtl" {
+export function detectDirection(words: Pick<WordCaption, "word">[]): "ltr" | "rtl" {
   // Count words, not first letter: Arabic captions often open with a Latin
   // brand name ("OpenMontage يحوّل ...") and must still read right-to-left.
   let rtl = 0;
